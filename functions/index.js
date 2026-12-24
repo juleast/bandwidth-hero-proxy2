@@ -3,6 +3,13 @@ const pick = require("../util/pick"),
   shouldCompress = require("../util/shouldCompress"),
   compress = require("../util/compress"),
   DEFAULT_QUALITY = 40;
+
+const skipDomains = [
+  "jlst-komga.duckdns.org",
+  // Add more domains here, e.g.:
+  // "uploads.mangadex.org",
+];
+
 exports.handler = async (e, t) => {
   let { url: r } = e.queryStringParameters,
     { jpeg: s, bw: o, l: a } = e.queryStringParameters;
@@ -13,6 +20,16 @@ exports.handler = async (e, t) => {
   } catch {}
   Array.isArray(r) && (r = r.join("&url=")),
     (r = r.replace(/http:\/\/1\.1\.\d\.\d\/bmi\/(https?:\/\/)?/i, "http://"));
+
+  // Skip compression and redirect straight to original image for listed domains
+  if (skipDomains.some((domain) => r.includes(domain))) {
+    return {
+      statusCode: 302,
+      headers: { Location: r },
+      body: "",
+    };
+  }
+
   let d = !s,
     n = 0 != o,
     i = parseInt(a, 10) || 40;
